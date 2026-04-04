@@ -19,9 +19,13 @@ def carregar_skills():
     if not os.path.exists(SKILL_FILE):
         print(f"ERRO: Arquivo não encontrado: {SKILL_FILE}")
         return None
-    df = pd.read_excel(SKILL_FILE)
-    df.columns = [str(c).strip().lower() for c in df.columns]
-    return df
+    try:
+        df = pd.read_excel(SKILL_FILE)
+        df.columns = [str(c).strip().lower() for c in df.columns]
+        return df
+    except Exception as e:
+        print(f"Erro ao carregar Excel: {e}")
+        return None
 
 
 def extrair_texto_pdf(path):
@@ -29,10 +33,15 @@ def extrair_texto_pdf(path):
     try:
         with pdfplumber.open(path) as pdf:
             for page in pdf.pages:
-                texto += page.extract_text() or ""
+                page_text = page.extract_text()
+                if page_text:
+                    texto += page_text + " "
     except Exception as e:
         print(f"Erro ao ler {os.path.basename(path)}: {e}")
-    return re.sub(r'\s+', ' ', texto).lower()
+    
+    # Limpeza básica: remove quebras de linha com hífens e normaliza espaços
+    texto = texto.replace("-\n", "").replace("- ", "")
+    return re.sub(r'\s+', ' ', texto).lower().strip()
 
 
 def extrair_maior_tempo_experiencia(texto):
@@ -62,9 +71,7 @@ def avaliar_cv(texto, df_skills):
             peso = 1.5
             total_peso += peso
 
-            # Busca flexível
-            padrao_busca = re.escape(hab_p).replace(r'\ ', r'.{0,3}')
-            if re.search(padrao_busca, texto):
+            if hab_p in texto:
                 if tempo_candidato < tempo_req:
                     reprovado = True
                     faltantes.append(f"{hab_p} (Tempo insuficiente)")
@@ -79,8 +86,8 @@ def avaliar_cv(texto, df_skills):
             hab_s = str(row['habilidade secundaria']).lower().strip()
             peso = 0.5
             total_peso += peso
-            padrao_busca_s = re.escape(hab_s).replace(r'\ ', r'.{0,3}')
-            if re.search(padrao_busca_s, texto):
+            
+            if hab_s in texto:
                 score += peso
                 encontradas.append(hab_s)
             else:
@@ -90,22 +97,23 @@ def avaliar_cv(texto, df_skills):
 
     return {
         "nota": round(float(nota), 2),
-        "encontradas": ", ".join(encontradas),
-        "faltantes": ", ".join(faltantes),
+        "encontradas": encontradas,
+        "faltantes": faltantes,
         "tempo": tempo_candidato
     }
 
 
 def aplicar_cores_excel(caminho_arquivo):
+    if not os.path.exists(caminho_arquivo): return
+    
     wb = load_workbook(caminho_arquivo)
     ws = wb.active
 
-    # Cores de fundo (Hexadecimal)
+    # Cores de fundo
     red_fill = PatternFill(start_color="FF9999", end_color="FF9999", fill_type="solid")
     yellow_fill = PatternFill(start_color="FFFF99", end_color="FFFF99", fill_type="solid")
     green_fill = PatternFill(start_color="99FF99", end_color="99FF99", fill_type="solid")
 
-    # Encontra a coluna de Aderência
     col_aderencia = None
     for cell in ws[1]:
         if cell.value == "Aderência (%)":
@@ -116,7 +124,7 @@ def aplicar_cores_excel(caminho_arquivo):
         for row in range(2, ws.max_row + 1):
             cell = ws.cell(row=row, column=col_aderencia)
             valor = cell.value
-            if valor is not None:
+            if isinstance(valor, (int, float)):
                 if valor <= 30:
                     cell.fill = red_fill
                 elif valor <= 60:
@@ -128,7 +136,7 @@ def aplicar_cores_excel(caminho_arquivo):
 
 
 def main():
-    print("--- Processando Currículos com Cores ---")
+    print("--- Processando Currículos ---")
     df_skills = carregar_skills()
     if df_skills is None: return
 
@@ -142,21 +150,24 @@ def main():
         path = os.path.join(CV_DIR, file)
         texto = extrair_texto_pdf(path)
         analise = avaliar_cv(texto, df_skills)
+        
+        competencias_achadas = ", ".join(analise["encontradas"]) if analise["encontradas"] else "Nenhuma"
+        print(f"Arquivo: {file} | Aderência: {analise['nota']}% | Encontradas: {competencias_achadas}")
+
         resultados.append({
             "Candidato": file,
             "Aderência (%)": analise["nota"],
-            "Encontradas": analise["encontradas"],
-            "Faltantes": analise["faltantes"],
+            "Encontradas": ", ".join(analise["encontradas"]),
+            "Faltantes": ", ".join(analise["faltantes"]),
             "Exp. Detectada": analise["tempo"]
         })
-        print(f"Analisado: {file}")
 
     output_path = os.path.join(OUTPUT_DIR, "ranking_colorido.xlsx")
     df_result = pd.DataFrame(resultados).sort_values(by="Aderência (%)", ascending=False)
     df_result.to_excel(output_path, index=False)
 
     aplicar_cores_excel(output_path)
-    print(f"\nSucesso! Ranking colorido salvo em: {output_path}")
+    print(f"\nProcessamento finalizado! Ranking salvo em: {output_path}")
 
 
 if __name__ == "__main__":
