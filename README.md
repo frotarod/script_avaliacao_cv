@@ -1,80 +1,72 @@
-# leitor de Markdown
-https://markdownlivepreview.com/
+# 🤖 Robô de Triagem de Currículos (Analisador de CVs)
 
-copie o conteudo abaixo no link acima 
-
-# 🤖 Robô de Triagem de Currículos (Analysis)
-
-Este robô foi criado para ajudar o RH a ler centenas de currículos em PDF automaticamente e dizer quais candidatos têm as habilidades e o tempo de experiência que a vaga exige.
+Este projeto automatiza a triagem de currículos em PDF, comparando as habilidades dos candidatos com os requisitos de uma vaga definidos em uma planilha Excel. Ele gera um ranking colorido baseado na aderência (score) e tempo de experiência.
 
 ---
 
-## 👣 Passo 1: Instalando o "Motor" (Python)
+## 🛠️ Funcionalidades Principais
 
-Para o robô funcionar, seu computador precisa do **Python** (que é a linguagem que ele entende).
-
-### No Windows:
-1.  Acesse o site: [python.org/downloads](https://www.python.org/downloads/)
-2.  Clique no botão amarelo **"Download Python 3.xx.x"**.
-3.  **MUITO IMPORTANTE:** Ao abrir o instalador, marque a caixinha **"Add Python to PATH"** antes de clicar em "Install Now".
-4.  Após terminar, abra o seu terminal (digite `cmd` na busca do Windows) e digite:
-    `python --version` (Deve aparecer algo como Python 3.12.x).
-
-### No Linux (Ubuntu/Debian):
-1.  Abra o terminal (Ctrl+Alt+T) e digite:
-    `sudo apt update && sudo apt install python3 python3-pip`
-2.  Verifique a instalação com:
-    `python3 --version`
+*   **Extração de Texto de PDF:** Lê currículos digitais e extrai o conteúdo para análise.
+*   **Busca Inteligente:** Localiza habilidades principais e secundárias (Ignore Case & Contains).
+*   **Detector de Experiência:** Identifica automaticamente o maior tempo de experiência (em anos) citado no currículo.
+*   **Conversão HTML para PDF:** Inclui um script de alta fidelidade para converter currículos em HTML para PDF preservando o estilo visual.
+*   **Ranking Colorido:** Gera um arquivo Excel (`ranking_colorido.xlsx`) com sinalização visual (Verde, Amarelo, Vermelho).
 
 ---
 
-## 👣 Passo 2: Preparando as Ferramentas do Robô
+## 👣 Passo 1: Instalação das Dependências
 
-Agora que você tem o Python, precisamos instalar os "acessórios" que permitem ao robô ler PDFs e criar planilhas coloridas.
-
-No seu terminal (CMD ou Terminal do Linux), copie e cole este comando único:
+Para o robô funcionar, você precisa do Python instalado e das seguintes bibliotecas:
 
 ```bash
-pip install pandas pdfplumber openpyxl
+pip install pandas pdfplumber openpyxl playwright xhtml2pdf
+python -m playwright install chromium
+```
+
+> **Nota:** O `playwright` é necessário apenas se você for usar o conversor de HTML para PDF.
+
+---
+
+## 📂 Passo 2: Organização das Pastas
+
+O robô busca os arquivos no seu **Desktop** (Área de Trabalho), na pasta `scripts_rh`:
+
+1.  `Desktop/scripts_rh/cv_candidato/`: Coloque aqui os currículos em **PDF**.
+2.  `Desktop/scripts_rh/perfil_candidato/`: Coloque o arquivo `skills.xlsx`.
+3.  `Desktop/scripts_rh/resultado/`: Onde o ranking final será salvo.
+4.  `Desktop/cv_em_html/`: (Opcional) Coloque aqui arquivos HTML que deseja converter para PDF.
+
+---
+
+## 📊 Passo 3: Configurando o Excel de Skills
+
+O arquivo `skills.xlsx` deve conter as seguintes colunas:
+*   **habilidade principal**: Competências obrigatórias (Peso maior).
+*   **habilidade secundaria**: Competências desejáveis (Peso menor).
+*   **tempo**: Mínimo de anos de experiência exigidos para a vaga.
+
+---
+
+## 🚀 Passo 4: Execução
+
+### Para analisar os currículos:
+```bash
+python robo_analisador_cv.py
+```
+
+### Para converter currículos HTML para PDF (com estilo):
+```bash
+python converter_html_pdf.py
 ```
 
 ---
 
-## 📂 Passo 3: Organizando as Pastas
+## 🎨 Entendendo o Ranking (Cores)
 
-O robô é organizado. Ele vai procurar tudo em uma pasta chamada `scripts_rh` na sua **Área de Trabalho (Desktop)**. Crie essa estrutura:
-
-1.  Crie uma pasta chamada `scripts_rh` no seu Desktop.
-2.  Dentro dela, crie estas subpastas:
-    *   `cv_candidato`: Cole aqui todos os currículos em **PDF** que você recebeu.
-    *   `perfil_candidato`: Coloque aqui o arquivo **skills.xlsx** (com as exigências da vaga).
-    *   `resultado`: Deixe vazia, o robô vai criar o ranking aqui.
+No arquivo `ranking_colorido.xlsx`, a coluna **Aderência (%)** será colorida automaticamente:
+*   🔴 **Vermelho (0% a 30%)**: Baixa aderência ou reprovado por tempo de experiência insuficiente.
+*   🟡 **Amarelo (31% a 60%)**: Aderência média.
+*   🟢 **Verde (70% a 100%)**: Alta aderência - Candidato ideal!
 
 ---
-
-## 📊 Passo 4: Como configurar o arquivo de Skills
-
-Abra o arquivo `skills.xlsx` e preencha assim:
-*   **habilidade principal**: O que é obrigatório (Ex: Java, Python, SQL).
-*   **habilidade secundaria**: O que é desejável (Ex: Docker, Inglês).
-*   **tempo**: Quantos anos de experiência total o candidato deve ter no currículo.
-
----
-
-## 🚀 Passo 5: Colocando o Robô para Trabalhar
-
-1.  Com tudo organizado, abra o terminal na pasta do projeto.
-2.  Digite o comando:
-    ```bash
-    python robo_analisador_cv.py
-    ```
-3.  O robô vai avisar no terminal cada currículo que ele ler.
-4.  Ao final, vá na pasta `resultado` e abra o arquivo **ranking_colorido.xlsx**.
-
-### 🎨 O que significam as cores no resultado?
-*   🔴 **Vermelho (0% a 30%)**: Candidato com pouca aderência ou tempo de experiência abaixo do exigido.
-*   🟡 **Amarelo (31% a 60%)**: Candidato médio, possui algumas habilidades mas faltam outras.
-*   🟢 **Verde (70% a 100%)**: Candidato ideal! Possui as habilidades e o tempo de casa exigido.
-
----
-*Dúvidas técnicas? Entre em contato com o desenvolvedor responsável.*
+*Desenvolvido para otimizar processos de Recrutamento e Seleção.*
