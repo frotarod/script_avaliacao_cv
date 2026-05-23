@@ -10,6 +10,7 @@ Este projeto automatiza a triagem de currículos em PDF, comparando as habilidad
 *   **Busca Inteligente:** Localiza habilidades principais e secundárias (Ignore Case & Contains).
 *   **Detector de Experiência:** Identifica automaticamente o maior tempo de experiência (em anos) citado no currículo.
 *   **Conversão HTML para PDF:** Inclui um script de alta fidelidade para converter currículos em HTML para PDF preservando o estilo visual.
+*   **Criação da Estrutura:** Cria automaticamente as pastas do projeto e o arquivo `skills.xlsx`.
 *   **Ranking Colorido:** Gera um arquivo Excel (`ranking_colorido.xlsx`) com sinalização visual (Verde, Amarelo, Vermelho).
 
 ---
@@ -36,6 +37,18 @@ O robô busca os arquivos no seu **Desktop** (Área de Trabalho), na pasta `scri
 3.  `Desktop/scripts_rh/resultado/`: Onde o ranking final será salvo.
 4.  `Desktop/cv_em_html/`: (Opcional) Coloque aqui arquivos HTML que deseja converter para PDF.
 
+Para criar automaticamente as pastas e o arquivo `skills.xlsx`, execute:
+
+```bash
+python criar_estrutura_skills.py
+```
+
+Se quiser recriar o arquivo `skills.xlsx` mesmo que ele já exista, execute:
+
+```bash
+python criar_estrutura_skills.py --sobrescrever
+```
+
 ---
 
 ## 📊 Passo 3: Configurando o Excel de Skills
@@ -52,6 +65,11 @@ O arquivo `skills.xlsx` deve conter as seguintes colunas:
 ### Para analisar os currículos:
 ```bash
 python robo_analisador_cv.py
+```
+
+### Para criar as pastas e o arquivo de skills:
+```bash
+python criar_estrutura_skills.py
 ```
 
 ### Para converter currículos HTML para PDF (com estilo):
